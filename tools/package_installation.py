@@ -7,17 +7,37 @@ Never extract directly over an existing game directory.
 """
 from pathlib import Path
 import argparse,json,zipfile
-from install_supermoon import ROOT,MARKER,identity,load_json,read_file
+import hashlib,stat
+ROOT=Path(__file__).resolve().parents[1]
+MARKER=b'ByteBeat automatic startup v1\r\n'
+def load_json(path):return json.loads(read_file(path))
+def identity(data):return {'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest()}
+
+
+def read_file(path,limit=32*1024*1024):
+    no_reparse(path)
+    try:s=path.lstat()
+    except FileNotFoundError:return None
+    if not stat.S_ISREG(s.st_mode) or s.st_nlink!=1 or s.st_size>limit:
+        raise ValueError('Unsupported file type, hard link or size: '+str(path))
+    data=path.read_bytes()
+    if len(data)>limit:raise ValueError('File grew beyond limit: '+str(path))
+    return data
+
+
+
 from installation_safety import no_reparse
 
 
-def members(dll_dir,recipe):
+def members(dll_dir,recipe,channel='github'):
+    if channel not in ('github','nexus'):raise ValueError('Unsupported channel')
     dll_dir=Path(dll_dir);no_reparse(dll_dir)
     files={}
     for name,rel in [('winmm.dll','winmm.dll'),('supermoon_playlist.dll','Supermoon/supermoon_playlist.dll')]:
         raw=read_file(dll_dir/name)
         if raw is None or identity(raw)!=recipe['DLLs'][name]:raise ValueError('Unqualified DLL input: '+name)
         files[rel]=raw
+    files['START_HERE.txt']=(ROOT/('NEXUS_START.txt' if channel=='nexus' else 'START_HERE.txt')).read_bytes()
     files['bytebeat-playlist-experimental.enabled']=MARKER
     # Ordinary installation/recovery uses only Windows PowerShell 5.1. Python
     # development/oracle and version-specific legacy tools stay in source.
@@ -25,7 +45,7 @@ def members(dll_dir,recipe):
         files[name]=(ROOT/name).read_bytes()
     for name in ['Setup.ps1','ManualSetup.ps1','setup/Supermoon.Manual.psm1','setup/Supermoon.Setup.psm1','setup/Native.cs','audio_patch.json']:
         files['Supermoon/tools/'+name]=(ROOT/'tools'/name).read_bytes()
-    for name in ['Upgrade120.ps1','DefaultIni.ps1','legacy120/Supermoon120.psm1','legacy120/Native.cs','legacy120/recipe.json','legacy120/audio_patch.json']:
+    for name in ['DefaultIni.ps1']:
         files['Supermoon/tools/setup/'+name]=(ROOT/'tools/setup'/name).read_bytes()
     files['Supermoon/build/recipe.json']=(json.dumps(recipe,indent=2)+'\n').encode()
     files['Supermoon/playlist.example.ini']=(ROOT/'source/playlist/playlist.example.ini').read_bytes()
@@ -36,7 +56,7 @@ def members(dll_dir,recipe):
     # Include the documentation linked by README/INSTALL in the end-user package.
     # Current user guides only. Historical release/qualification prose stays in
     # source rather than being presented as this rebuilt pair's qualification.
-    for name in ['CONFIGURATION_AND_LAYOUT.md','SUPPORTED_FORMATS.md','TROUBLESHOOTING.md','RELEASE_NOTES.md','UPGRADE_1_2_0.md']:
+    for name in ['CONFIGURATION_AND_LAYOUT.md','SUPPORTED_FORMATS.md','TROUBLESHOOTING.md','RELEASE_NOTES.md','UPDATING.md']:
         files['Supermoon/docs/'+name]=(ROOT/'docs'/name).read_bytes()
     files['Supermoon/LICENSE']=(ROOT/'LICENSE').read_bytes()
     for name in ['Zig-MIT.txt','toolchain-only-winpthreads-MIT.txt','musl-derived-math-per-file-NOTICES.txt',
@@ -48,7 +68,7 @@ def members(dll_dir,recipe):
     assert files['Supermoon/playlist.ini']==files['Supermoon/playlist.example.ini']
     manifest=(json.dumps({'purpose':'Supermoon '+recipe['version']+' Windows x64 Python-free installation',
                          'qualification':recipe.get('qualification','Unspecified; no live qualification implied'),
-                         'native_checkpoint':'5d4671694eb0f020f10a63b2a600dbc820f05534',
+                         'steam_build_id':recipe['steam_build_id'],
                          'end_user_setup':'Windows PowerShell Desktop 5.1: Setup.cmd automatic; ManualSetup.cmd prepares files for manual copying; no Python or external build tools',
                          'manual_tools_revision':1,
                          'directories':['Supermoon/Music/'],
@@ -58,8 +78,8 @@ def members(dll_dir,recipe):
     return files
 
 
-def package(dll_dir,output,recipe):
-    files=members(dll_dir,recipe);output=Path(output);no_reparse(output)
+def package(dll_dir,output,recipe,channel='github'):
+    files=members(dll_dir,recipe,channel);output=Path(output);no_reparse(output)
     # Exclusive creation: never rewrite a release/archive supplied by the caller.
     with output.open('xb') as f:
         with zipfile.ZipFile(f,'w',zipfile.ZIP_DEFLATED) as z:
@@ -75,7 +95,8 @@ def package(dll_dir,output,recipe):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--dll-dir',required=True,type=Path);p.add_argument('--output',required=True,type=Path)
-    a=p.parse_args();print(json.dumps(package(a.dll_dir,a.output,load_json(ROOT/'build/recipe.json')),indent=2))
+    p.add_argument('--channel',choices=('github','nexus'),default='github')
+    a=p.parse_args();print(json.dumps(package(a.dll_dir,a.output,load_json(ROOT/'build/recipe.json'),a.channel),indent=2))
 
 
 if __name__=='__main__':main()

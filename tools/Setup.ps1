@@ -31,9 +31,13 @@ try {
         $i++;Set-Variable -Name $names[$key] -Value $args[$i] -Scope Script
     }
     $Action=$Action.ToLowerInvariant()
-    if($Action -notin @('status','generate','install','update','upgrade','resume','rollback','disable')){throw 'Unknown setup action'}
+    if($Action -notin @('status','generate','install','update','resume','rollback','disable')){throw 'Unknown setup action'}
     Import-Module (Join-Path $PSScriptRoot 'setup/Supermoon.Setup.psm1') -Force -ErrorAction Stop
     $root=[IO.Path]::GetDirectoryName($PSScriptRoot)
+    if((Get-FileHash -LiteralPath (Join-Path $root 'build/recipe.json') -Algorithm SHA256).Hash -ine 'a60077fa788066f20b004f1dabeb3c3b0af8060aa2c60bc1d38d36f7ba5a551c' -or
+       (Get-FileHash -LiteralPath (Join-Path $PSScriptRoot 'audio_patch.json') -Algorithm SHA256).Hash -ine 'e094e3f6d8d6820528fa37e05f98dfc32d3b12b1a87266af00b0adf8849c3621'){
+        throw 'Release recipe or bank policy mismatch. Use the matching complete ZIP.'
+    }
     $recipe=Read-SMJson (Join-Path $root 'build/recipe.json')
     $plan=Read-SMJson (Join-Path $PSScriptRoot 'audio_patch.json')
     if(-not $Package){$Package=[IO.Path]::GetDirectoryName($root)}
@@ -69,7 +73,7 @@ try {
         }catch{}}
     }
     if($Interactive){
-        Write-SMSetupMessage 'Supermoon setup - Python-free Windows installation'
+        Write-SMSetupMessage 'Supermoon 1.3.0 - Steam 27085133 only'
         Write-SMSetupMessage 'Close NMS. Keep Steam updates and other installation tools idle.'
         Write-SMSetupMessage 'Only the two DLLs, activation marker and locally generated bank are managed.'
         Write-SMSetupMessage 'Your music, settings, Cache, State and diagnostics are preserved.'
@@ -96,16 +100,16 @@ try {
         }
         Write-SMSetupMessage '1 Status   2 Install   3 Update   4 Resume interrupted setup'
         Write-SMSetupMessage '5 Roll back to recorded prior state   6 Disable   7 Exit'
-        Write-SMSetupMessage '8 Upgrade published v1.2.0 to v1.2.1 (preserves and archives old records)'
+        Write-SMSetupMessage 'Earlier releases must be disabled separately. Update is for this version only.'
         $choice=Read-Host 'Choose an action'
         if($choice -eq '7'){exit 0}
-        $menu=@{'1'='status';'2'='install';'3'='update';'4'='resume';'5'='rollback';'6'='disable';'8'='upgrade'}
+        $menu=@{'1'='status';'2'='install';'3'='update';'4'='resume';'5'='rollback';'6'='disable'}
         if(-not $menu.ContainsKey($choice)){throw 'No valid action selected; no installation changes made.'};$Action=$menu[$choice]
     }
     if($Action -notin @('status','generate')){
         Write-SMSetupMessage ('Requested action: '+$Action+'; target: '+$context.Game)
         Write-SMSetupMessage 'Backups/recovery records and the four program files may be written. The native archive is never replaced.'
-        if($Action -in @('install','update','upgrade','resume')){Write-SMSetupMessage 'playlist.ini will be created/completed with missing defaults; existing values/comments are kept and the original is backed up.'}
+        if($Action -in @('install','update','resume')){Write-SMSetupMessage 'playlist.ini will be created/completed with missing defaults; existing values/comments are kept and the original is backed up.'}
         if($Action -eq 'rollback'){Write-SMSetupMessage 'Rollback restores the recorded prior state, which may be absence. Personal files are not rolled back.'}
         $expected=$Action.ToUpperInvariant()
         if($ConfirmAction -cne $expected){
@@ -122,7 +126,7 @@ try {
         Write-SMSetupMessage ('Completed: '+$result['result'])
         if($result.ContainsKey('recovery')){Write-SMSetupMessage ('Keep this recovery folder: '+$result['recovery'])}
         if($Action -eq 'status'){Write-SMSetupMessage ('Recovery records: '+$result['recovery_root'])}
-        if($Action -in @('install','update','upgrade','resume')){
+        if($Action -in @('install','update','resume')){
             Write-SMSetupMessage ('Add WAV/MP3 songs to '+(Join-Path $context.Game 'Binaries/Supermoon/Music')+' or keep your existing configured library.')
             Write-SMSetupMessage 'Launch NMS normally; enable mods and the Supermoon audio entry in its normal settings.'
             Write-SMSetupMessage 'First registration may need a normal exit/restart. Select Supermoon in the personal ByteBeat player and press Play.'

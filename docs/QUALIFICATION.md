@@ -1,40 +1,39 @@
-# Qualification: Supermoon v1.2.1
+# Scope of testing for 1.3.0
 
-Steam NMS build 26540391 only. Final hashes are in BUILD_AND_PROVENANCE.md and
-build/recipe.json. Gain precursor was owner-tested at +3 dB, with 13,666 recorded
-gain applications and reported noticeable loudness improvement. Its 0 dB baseline
-recorded no gain registrations or applications. Native personal inheritance was
-explicitly accepted. These observations are not final-output peak measurements.
+The owner tested the exact DLL pair in build/recipe.json in one desktop session
+on Windows x64, Steam build 27085133, on 20 December 2026. The owner heard
+both WAVs, reported restoration after teleport and perceived no volume drop.
+The test did not independently measure output levels or identify the winning
+bank. See [release notes](RELEASE_NOTES.md) for playback details.
 
-The final pair differs: missing VoiceGainDb now defaults to +3, and inaccessible,
-directory or reparse INI paths reject gain neutrally. Explicit 0..6 values remain
-unchanged. No new PCM boost, compressor, limiter, EQ or shared-bus adjustment.
-The callback/connection/lifetime implementation and keyboard polling/edge/dispatch
-code remain unchanged; modifier parsing extends the default-compatible grammar.
+## Recorded results
 
-Focused offline qualification covers actual startup INI API/default/failure
-behavior, neutral and positive target gains, nonaccumulation/reuse/concurrency,
-native callback fixture ownership/retirement/cancellation, keyboard parsing and
-input edges, existing playback/notifications and activation policy. No live
-keyboard test is claimed or required by the owner. The final pair was not run
-in NMS; no new audible output/effects or live routing conclusion is implied.
+- The static check matched the executable, 42 code signatures, four inline
+  SDK signatures, eight gain signatures, six call targets, 500 relative fields
+  and 22 file-backed pointers. Two runtime-initialized cells cannot be checked
+  from the file. All five redirects were observed in the live session.
+- The playback report covered about 389 seconds. It recorded two automatic
+  advances, title and timing substitutions, 3,816,960 custom PCM frames and
+  six 512-frame underruns. No adapter exceptions, adapter faults or failed
+  tracks were recorded. Steam recorded exit code 0.
+- Gain applied 2,162 times and rejected identity 12,758 times. One callback
+  arrived late. The safeguard remains enabled. These counts do not measure
+  how much time the listener heard a boost.
+- A separate clean build matched both live DLLs. The final packaging revision
+  changed setup versioning and recovery storage after that session. The
+  runtime source, compiler flags and DLLs are identical. Installer tests used
+  extracted ZIPs and disposable local inputs. All 34 installation and manual
+  preparation checks passed on the GitHub package. Nexus automatic setup
+  checks included partial recovery, rollback, rejection on an unsupported
+  game, disable and preservation of old records and user data.
+- Both Windows archives reproduced byte for byte. The channel-specific
+  START_HERE.txt and its two integrity records are the only differences.
 
-Installation tests use the actual extracted final Windows package with Python
-absent from setup-child PATH. They cover fresh installation/status/disable,
-explicit public v1.2.0 upgrade with exact published DLLs and matching generated
-records, independent new records/verified old archives, preservation, interrupted
-phases, sharing failures, inactive rollback, unsupported builds and unknown/corrupt
-state rejection. Native game inputs are owner-supplied offline bytes, not executed.
+## Still open
 
-Release receipts outside the source identify final results/counts and artifacts.
-Checks also cover reproducible DLLs/ZIPs, exact manifests/checksums, licenses and
-private-path/asset exclusion. This is focused maintenance qualification, not a
-new comprehensive or endurance audit. Accepted M2/H1 findings and the historical
-RADAR observation remain unresolved/unchanged; no old severity or evidence is
-reclassified. No universal callback schedule, power-loss durability, hostile-writer
-or broad storage/Windows/overlay/VR/multiplayer matrix guarantee is made.
-
-INI distribution revision: complete active/template INI, additive missing-key
-completion with original backups and atomic writes, idempotent retry, retained
-user configuration on Disable/rollback. These installer-only changes do not
-change either qualified DLL. Separate INI and extracted-package tests apply.
+M2 reproduced soundtrack restoration failures. H1 timed out during cleanup.
+The historical RADAR resource observation remains unresolved. A successful
+teleport and exit in one session do not close those findings. Do not claim
+four-hour, endless-play or all-schedule coverage. No live MP3, broad CPU,
+overlay, multiplayer or VR qualification is implied. The release CPU target
+is documented in [build and provenance](BUILD_AND_PROVENANCE.md).

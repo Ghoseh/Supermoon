@@ -7,7 +7,7 @@ from pathlib import Path, PurePosixPath
 import argparse, hashlib, json, re, sys, zipfile
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 import package_installation as packaging
-from install_supermoon import ROOT, identity, load_json
+from package_installation import ROOT, identity, load_json
 
 
 def main():
@@ -37,8 +37,8 @@ def main():
               'Supermoon/tools/setup/Supermoon.Setup.psm1', 'Supermoon/tools/setup/Native.cs',
               'Supermoon/tools/audio_patch.json', 'Supermoon/build/recipe.json',
               'Supermoon/INSTALL.md', 'Supermoon/THIRD_PARTY_NOTICES.md',
-              'Supermoon/ASSET_NOTICE.md', 'Supermoon/docs/UPGRADE_1_2_0.md',
-              'Supermoon/tools/setup/Upgrade120.ps1', 'Supermoon/tools/setup/legacy120/Supermoon120.psm1']
+              'Supermoon/ASSET_NOTICE.md', 'Supermoon/docs/UPDATING.md',
+              'Supermoon/tools/setup/DefaultIni.ps1', 'START_HERE.txt']
     assert all((extracted / n).is_file() for n in needed)
     forbidden = {'.py', '.pyc', '.exe', '.bnk', '.pak', '.wav', '.mp3', '.pdb'}
     assert not any(Path(n).suffix.casefold() in forbidden for n in names)

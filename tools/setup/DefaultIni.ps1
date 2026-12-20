@@ -67,7 +67,7 @@ function Get-SMConfigTemplate($C,$Package=$null){
         $raw=Read-SMFile (Join-Path $root 'Supermoon/playlist.ini') 65536
         if($null -ne $raw -and -not(Test-SMEqual (Get-SMIdentity $raw) $pin)){throw 'Packaged default INI differs from its release identity.'}
     }
-    if($null -eq $raw){$raw=Read-SMFile (Join-Path $C.Store 'default-playlist-1.2.1.ini') 65536}
+    if($null -eq $raw){$raw=Read-SMFile (Join-Path $C.Store 'default-playlist-1.3.0.ini') 65536}
     if(-not(Test-SMEqual (Get-SMIdentity $raw) $pin)){throw 'Verified complete default INI is missing; retain/use the matching package.'}
     [void](Get-SMIniPlan $C $raw) # Validate existing configuration before any activation transition.
     return ,$raw
@@ -78,7 +78,7 @@ function Invoke-SMConfigDefaults($C){
     if(-not(Test-SMEqual (Get-SMIdentity $template) $C.Recipe['configuration_defaults'])){throw 'Default INI changed before commit.'}
     $plan=Get-SMIniPlan $C $template
     [SupermoonSetup.Native]::NoReparse($C.Store)
-    $saved=Join-Path $C.Store 'default-playlist-1.2.1.ini'
+    $saved=Join-Path $C.Store 'default-playlist-1.3.0.ini'
     $id=Get-SMCurrent $saved 65536
     if($null -eq $id){Write-SMNew $saved $template}elseif(-not(Test-SMEqual $id $C.Recipe['configuration_defaults'])){throw 'Saved defaults differ; preserve for review.'}
     if(-not $plan.added){return @{result='unchanged';added=0;original_backup=$null}}

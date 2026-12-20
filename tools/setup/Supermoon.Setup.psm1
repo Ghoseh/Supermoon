@@ -57,7 +57,8 @@ function New-SMContext($Game,$Recipe,$Plan) {
     $gamePath=[SupermoonSetup.Native]::PathName($Game);[SupermoonSetup.Native]::NoReparse($gamePath)
     if ($gamePath.Length -le 3 -or -not [IO.Directory]::Exists($gamePath)) { throw 'Select the existing game root containing Binaries and GAMEDATA.' }
     $c=@{Game=$gamePath;Recipe=$Recipe;Plan=$Plan;Store=(Join-Path $gamePath '.Supermoon-Recovery')}
-    if($Recipe['version'] -ceq '1.2.1'){$c.Store=Join-Path $gamePath '.Supermoon-Recovery-1.2.1'}
+    if($Recipe['version'] -cne '1.3.0'){throw 'Wrong release policy.'}
+    $c.Store=Join-Path $gamePath '.Supermoon-Recovery-1.3.0'
     $c.Expected=@{proxy=$Recipe['DLLs']['winmm.dll'];payload=$Recipe['DLLs']['supermoon_playlist.dll'];bank=@{bytes=$Plan['output_bytes'];sha256=$Plan['output_sha256']};marker=(Get-SMIdentity $script:Marker)}
     # Validate identities before they can authorize target/recovery operations.
     foreach($id in @($c.Expected.Values)+@(@{bytes=$Recipe['game_executable_bytes'];sha256=$Recipe['game_executable_sha256']})) {
@@ -118,9 +119,13 @@ function New-SMRecord($C,$Desired) {
     # catch short-name aliases as well, without rebinding any existing record path.
     $temp=[SupermoonSetup.Native]::DirectoryIdentity([IO.Path]::GetTempPath())
     $game=[SupermoonSetup.Native]::DirectoryIdentity($C.Game)
-    if (Test-SMWithin ([IO.Path]::Combine($game,'.Supermoon-Recovery')) $temp) { throw 'Recovery storage must be outside TEMP.' }
+    if (Test-SMWithin ([IO.Path]::Combine($game,'.Supermoon-Recovery-1.3.0')) $temp) { throw 'Recovery storage must be outside TEMP.' }
     $a=Get-SMActive $C
     if ($null -ne $a) { $r=Get-SMRecord $C $null;$j=Read-SMJson (Join-Path $r.Folder 'journal.json');if ($j['phase'] -cnotin @('rolled_back','disabled')) { return $r } }
+    # New policies never adopt a prior manual installation, DLL pair or bank.
+    foreach($current in (Get-SMObserved $C).Values){
+        if($null -ne $current){throw 'Setup needs all four activation files absent. Disable the previous release with its matching tools first.'}
+    }
     $data=@{};$before=@{};foreach($k in $script:Keys){$data[$k]=Read-SMFile (Get-SMTarget $C $k);$before[$k]=Get-SMIdentity $data[$k];if (-not (Test-SMApproved $C $k $before[$k])){throw "Unknown installed $k; preserve it and resolve the conflict."}}
     $name=[guid]::NewGuid().ToString('N');$folder=Join-Path $C.Store ('records/'+$name);[SupermoonSetup.Native]::NoReparse($folder);[void][IO.Directory]::CreateDirectory($folder)
     for($i=0;$i -lt $script:Keys.Count;$i++){$k=$script:Keys[$i];Invoke-SMCheckpoint ('before_backup:'+$k);if($null -ne $data[$k]){Write-SMNew (Join-Path $folder ('prior-'+$i+'.bin')) $data[$k]};Write-SMNew (Join-Path $folder ('new-'+$i+'.bin')) $Desired[$k]}
@@ -187,10 +192,6 @@ function Get-SMStatus($C,$Record=$null) {
     $supported=$false;$gameError=$null
     try{$supported=Test-SMGame $C}catch{$gameError=$_.Exception.Message}
     $result=@{game=$C.Game;game_supported=$supported;recovery_root=$C.Store;observed=(Get-SMObserved $C);records=@()}
-    if($C.Recipe['version'] -ceq '1.2.1'){
-        $result.legacy_recovery_present=[IO.Directory]::Exists((Join-Path $C.Game '.Supermoon-Recovery'))
-        if(Test-SMUpgradePending $C){try{$result.upgrade_phase=(Read-SMJson (Get-SMUpgradePath $C))['phase']}catch{$result.upgrade_error=$_.Exception.Message}}
-    }
     if($gameError){$result.game_inspection_error=$gameError}
     $records=Join-Path $C.Store 'records';[SupermoonSetup.Native]::NoReparse($records)
     if([IO.Directory]::Exists($records)){$result.records=@([IO.Directory]::EnumerateDirectories($records) | ForEach-Object {[IO.Path]::GetFileName($_)} | Where-Object {$_ -cmatch '^[0-9a-f]{32}$'})}
@@ -254,14 +255,7 @@ function Invoke-SMOperation($C,$Action,$Package=$null,$Record=$null) {
     $Action=$Action.ToLowerInvariant()
     if($Action -ceq 'status'){return Get-SMStatus $C $Record}
     if($Action -ceq 'generate'){$bank=Get-SMAudioBank $C;return @{result='PASS_GENERATED_IN_MEMORY_NO_GAME_WRITES';identity=(Get-SMIdentity $bank)}}
-    if($Action -ceq 'upgrade'){if($Record){throw 'Upgrade does not accept Record.'};return Invoke-SMUpgrade120 $C $Package}
-    if($Action -ceq 'resume' -and -not $Record -and (Test-SMUpgradePending $C)){return Invoke-SMUpgrade120 $C $Package}
-    if($Action -cin @('resume','disable','rollback') -and -not $Record -and (Test-SMUpgradePending $C) -and $null -eq (Get-SMActive $C)){
-        if($Action -ceq 'resume'){return Invoke-SMUpgrade120 $C $Package}
-        return Stop-SMUpgrade120 $C
-    }
     if($Action -cin @('install','update')){
-        if($C.Recipe['version'] -ceq '1.2.1' -and [IO.Directory]::Exists((Join-Path $C.Game '.Supermoon-Recovery')) -and $null -eq (Get-SMActive $C)){throw 'Existing legacy recovery requires explicit Upgrade from verified public v1.2.0; do not delete or edit records.'}
         if(-not $Package -or $Record){throw 'Install/update requires a separately extracted package, without Record.'}
         $packagePath=[SupermoonSetup.Native]::PathName($Package);[SupermoonSetup.Native]::NoReparse($packagePath)
         if((Test-SMWithin $packagePath $C.Game) -or (Test-SMWithin $C.Game $packagePath)){throw 'Extract the package separately, outside the game tree.'}
@@ -275,6 +269,5 @@ function Invoke-SMOperation($C,$Action,$Package=$null,$Record=$null) {
     if($Action -cne 'disable'){Assert-SMNoLooseConflict $C}
     return Invoke-SMMutation $C $Action $null $Record
 }
-. (Join-Path $PSScriptRoot 'Upgrade120.ps1')
 . (Join-Path $PSScriptRoot 'DefaultIni.ps1')
 Export-ModuleMember -Function New-SMContext,Read-SMJson,Get-SMStatus,Invoke-SMOperation

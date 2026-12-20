@@ -191,10 +191,10 @@ void floor_log(uint64_t word,bool desired,int result) noexcept {
 bool floor_preflight(unsigned char* base,HMODULE module,const wchar_t* executable) {
     if(bytebeat::startup::audio_dependency_preflight(executable).policy!=bytebeat::startup::AudioPolicy::allowed)return false;
     (void)module;
-    {const uint8_t expected[]={0xcf,0x91,0x84,0x2a,0xc0,0x16,0x90,0x51,0x07,0x83,0xa3,0x65,0x5b,0x4e,0x25,0x1c,0x15,0x64,0x54,0xb0,0x3f,0x54,0xb2,0xfe,0xf8,0xda,0xa4,0xea,0xf7,0xe0,0x4e,0x07};if(!memory_digest(base+46636048,7,expected))return false;}
-    {const uint8_t expected[]={0x34,0xf4,0x80,0x00,0x31,0xd1,0xe0,0xa4,0x21,0xde,0x8f,0xbf,0x9d,0xe0,0x1f,0x95,0xa2,0xda,0x09,0x70,0xf5,0x7d,0x34,0x1d,0x28,0x34,0x0e,0x95,0x8b,0x31,0xf3,0xeb};if(!memory_digest(base+52540528,39,expected))return false;}
-    {const uint8_t expected[]={0x1d,0x6c,0x21,0xc3,0x13,0x85,0x44,0xda,0xdd,0x97,0xbd,0x3e,0x2f,0xd3,0x24,0x81,0x05,0x03,0x24,0x16,0x0b,0xeb,0x47,0x27,0xdd,0xdb,0xd2,0xd0,0x31,0x4d,0xe8,0xc1};if(!memory_digest(base+52551264,254,expected))return false;}
-    {const uint8_t expected[]={0x8e,0xea,0x82,0x27,0xa7,0x46,0xc4,0x31,0xb2,0xbe,0x8c,0x96,0xc5,0x69,0x80,0x05,0x02,0xdc,0x90,0xb3,0xc2,0x60,0xf0,0xcb,0x2b,0x96,0xb0,0xcb,0x8a,0xfe,0x3e,0x55};if(!memory_digest(base+52510112,8,expected))return false;}
+    {const uint8_t expected[]={0xc0,0xbd,0x59,0xd9,0xdd,0x69,0xa2,0x5d,0x5d,0xec,0x06,0xdb,0x17,0x5b,0x76,0x0d,0xf7,0xc2,0x74,0x44,0xd5,0xec,0xeb,0x32,0x7e,0xef,0x7e,0x1d,0x86,0x23,0x9b,0x17};if(!memory_digest(base+46667280,7,expected))return false;}
+    {const uint8_t expected[]={0x34,0xf4,0x80,0x00,0x31,0xd1,0xe0,0xa4,0x21,0xde,0x8f,0xbf,0x9d,0xe0,0x1f,0x95,0xa2,0xda,0x09,0x70,0xf5,0x7d,0x34,0x1d,0x28,0x34,0x0e,0x95,0x8b,0x31,0xf3,0xeb};if(!memory_digest(base+52578656,39,expected))return false;}
+    {const uint8_t expected[]={0x84,0x49,0x5c,0xea,0x95,0xe7,0xb3,0xa2,0xee,0x49,0x2d,0xb8,0x48,0x46,0x77,0xcc,0xdb,0xbe,0x1f,0x8b,0x0d,0x18,0x78,0xc4,0x24,0xbc,0xb8,0xd1,0x14,0x10,0x59,0x82};if(!memory_digest(base+52589392,254,expected))return false;}
+    {const uint8_t expected[]={0x59,0xb8,0xf8,0x1d,0x6b,0xca,0x90,0xb6,0xfe,0xce,0x5c,0x62,0x31,0xe8,0x6d,0xaf,0x3b,0x13,0xe3,0xa1,0x58,0xb1,0xf6,0x7a,0xd3,0x10,0x06,0x2d,0x99,0x06,0xbf,0x94};if(!memory_digest(base+52548240,8,expected))return false;}
 
     auto bank=std::filesystem::path(executable).parent_path().parent_path()/L"GAMEDATA/MODS/Supermoon_MenuAudio_Test/audio/windows/init.bnk";
     HANDLE file=CreateFileW(bank.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
@@ -207,8 +207,8 @@ bool floor_preflight(unsigned char* base,HMODULE module,const wchar_t* executabl
 #ifdef ADAPTER_PLAYBACK_BUILD
     floor_carrier_key=bytebeat::playback::configuration.carrier;
 #endif
-    FloorNativeUnlock=base+0x2c79c10;
-    floor_control.prepare(658155624,reinterpret_cast<supermoon::floor_prototype::MusicControl::Set>(base+0x321b470),reinterpret_cast<supermoon::floor_prototype::MusicControl::Initialized>(base+0x3213da0),&floor_live,&floor_log);
+    FloorNativeUnlock=base+0x2c81610;
+    floor_control.prepare(658155624,reinterpret_cast<supermoon::floor_prototype::MusicControl::Set>(base+0x3224960),reinterpret_cast<supermoon::floor_prototype::MusicControl::Initialized>(base+0x321d290),&floor_live,&floor_log);
     return true;
 }
 bool floor_publish(unsigned char* base) noexcept {
@@ -423,7 +423,7 @@ extern "C" void AdapterBefore(void* component,void* controller,void* playlist,co
     AdapterRecord r{};r.kind=selection;r.component=reinterpret_cast<uintptr_t>(component);r.stream=r.component+0x28;
     if(pending.valid){observed_fault(reentry_fault);r.faults|=reentry_fault;}
     pending={};pending.component=r.component;
-    pending.personal=component&&key&&reinterpret_cast<uintptr_t>(controller)==r.component+0x7D5C&&reinterpret_cast<uintptr_t>(playlist)==native_base+0x6f8ffb0;
+    pending.personal=component&&key&&reinterpret_cast<uintptr_t>(controller)==r.component+0x7D5C&&reinterpret_cast<uintptr_t>(playlist)==native_base+0x6f9a680;
     // Selected key is a native resolver argument: valid borrowed 16-byte identifier.
     if(key){memcpy(pending.key.data(),key,16);memcpy(r.key,key,16);pending.valid=true;}
     else r.faults|=key_fault;
@@ -525,7 +525,7 @@ DWORD WINAPI ADAPTER_ACTIVATE(void*) {
         if(!bytebeat::recovery::validate(base,module))return 15;
 #endif
         if(!floor_preflight(base,module,path))return 17;
-        const uint32_t slots[]={0x4b865c0,0x4b865d8,0x4b86658,0x4b85d70,0x4b85d78};const uint32_t targets[]={0xf8b970,0xf8aed0,0xf8b4e0,0xfbffb0,0xfbff10};
+        const uint32_t slots[]={0x4b8fa70,0x4b8f9b8,0x4b8fa38,0x4b8ed20,0x4b8ed28};const uint32_t targets[]={0xf90a90,0xf8fff0,0xf90600,0xfc50d0,0xfc5030};
         DWORD slot_protection{};
         for(size_t n=0;n<5;++n){MEMORY_BASIC_INFORMATION info{};auto slot=reinterpret_cast<void* volatile*>(base+slots[n]);if(!VirtualQuery(const_cast<void**>(slot),&info,sizeof(info))||info.State!=MEM_COMMIT||info.Type!=MEM_IMAGE||info.AllocationBase!=module||(info.Protect&(PAGE_GUARD|PAGE_NOACCESS))||*slot!=base+targets[n])return 4;if(n==0)slot_protection=info.Protect;else if(info.Protect!=slot_protection)return 4;}
         HMODULE self{};
@@ -546,7 +546,7 @@ DWORD WINAPI ADAPTER_ACTIVATE(void*) {
 #endif
             ,reinterpret_cast<void*>(&AdapterStateLockBridge),reinterpret_cast<void*>(&FloorControlUnlockBridge)
         };
-        StateNativeLock=base+0x2c778d0;
+        StateNativeLock=base+0x2c7f2d0;
         clone.prepare(base,bridges,personal_post);void* original=clone.function(0);memcpy(&provider,&original,sizeof(provider));
 #ifdef ADAPTER_RECOVERY_BUILD
         // Capture owner/source births BEFORE potentially long cold preparation.
@@ -589,7 +589,7 @@ DWORD WINAPI ADAPTER_ACTIVATE(void*) {
         // original protections above so restoring one saved protection cannot
         // accidentally change a page that previously had different permissions.
         // Only the pointer cells are written; native instruction bytes stay intact.
-        DWORD old{};auto first=base+0x4b85d70;constexpr size_t span=0x8f0;
+        DWORD old{};auto first=base+0x4b8ed20;constexpr size_t span=0xd58;
         if(!VirtualProtect(first,span,PAGE_READWRITE,&old))return 9;
         void* replacements[]={reinterpret_cast<void*>(&adapter_provider),clone.function(1),clone.function(4),clone.function(5),clone.function(6)};
         // A component vtable redirect does not catch a pool's direct CALL.

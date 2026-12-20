@@ -61,7 +61,59 @@ def verify(image):
     slots=array(adapter,'slots');span=int(re.search(r'constexpr size_t span=(0x[0-9a-f]+)',adapter)[1],16)
     first=int(re.search(r'auto first=base\+(0x[0-9a-f]+)',adapter)[1],16)
     assert first==min(slots) and span==max(slots)+8-first,'Dispatch protection span'
-    return dict(result='PASS_STATIC_IDENTITIES',executable_sha256=digest(pe.data),code_pins=len(pins),inline_SDK_pins=4,readiness_pin=True,file_backed_pointer_checks=len(cells),runtime_initialized_cells_not_live_verified=len(runtime_only),dispatch_span=span,scope='No instructions executed; no game or filesystem mutation.')
+
+    # Check all copies of the UI cells. A stale preflight may validate the wrong page.
+    timing=(ROOT/'source/time.cpp').read_text()
+    writer=(ROOT/'source/writer.cpp').read_text()
+    literal=re.search(r'for\(auto rva:\{([^}]+)\}\)',writer)[1]
+    protection=[int(s.rstrip('uU'),0) for s in literal.split(',')]
+    timing_cells=[[int(v,0) for v in row.split(',')] for row in re.findall(r'cells\[\]=\{([^}]+)\}',timing)]
+    assert len(timing_cells)==2 and timing_cells==[protection,protection] and len(protection)==2,'UI pointer preflight differs from publication'
+    assert slots==array(config,'dispatch_slots') and array(adapter,'targets')==array(config,'dispatch_targets')
+    # Verify the personal event call fields, gain guards and unwind record.
+    gain=(ROOT/'source/personal_voice_gain_profile.hpp').read_text()
+    checks=re.findall(r'\{(0x[\da-f]+),(\d+),\{([^}]+)\}\}',gain)
+    assert len(checks)==8
+    for address,length,h in checks:
+        assert hashlib.sha256(raw(int(address,16),int(length))).digest()==bytes(int(v,0) for v in h.split(',')),address
+    post=int(checks[0][0],16)
+    calls=re.findall(r'\{(\d+),(\d+),(0x[\da-f]+)\}',gain)
+    assert len(calls)==6
+    for field,end,target in calls:
+        assert int(field)+4==int(end) and raw(post+int(field)-1,1)==b'\xe8'
+        assert post+int(end)+struct.unpack('<i',raw(post+int(field),4))[0]==int(target,16)
+    rva,n=pe.directory(3)
+    entries={a:(b,c) for a,b,c in struct.iter_unpack('<III',raw(rva,n))}
+    expected=bytes(array(gain,'unwind'))
+    assert raw(entries[post][1],len(expected))==expected
+    # Check the two startup targets and the setter's three cell destinations.
+    recovery=(ROOT/'source/recovery_native.cpp').read_text()
+    rec_cells=array(recovery,'cells')
+    rec_targets=array(recovery,'targets')
+    assert rec_cells[6:8]==[0x6eef508,0x6eef500] and rec_targets[6:8]==[0x2eb0c20,0x2eb0ba0]
+    for start,end,target in [(0x2eb11d4,0x2eb11db,rec_targets[6]),(0x2eb11db,0x2eb11e2,rec_targets[7]),(0x2eb11e2,0x2eb11e7,readiness)]:
+        assert end+struct.unpack('<i',raw(end-4,4))[0]==target
+    for index in range(3):
+        end=readiness+17+index*7
+        assert end+struct.unpack('<i',raw(end-4,4))[0]==rec_cells[7]+8*index
+    # Validate every declared relative field against the pinned image.
+    layout=(ROOT/'source/recovery_layout.hpp').read_text()
+    table=layout.split('Instruction instructions[]={',1)[1].split('};',1)[0]
+    instructions=[[int(v) for v in row.split(',')] for row in re.findall(r'\{([^{}]+)\}',table)]
+    by_rva={row[0]:row for row in instructions}
+    assert len(by_rva)==len(instructions)==2380
+    stubs=array(layout,'stubs')
+    relative=0
+    for x,offset,length,size,kind,field,target,dest,hook in instructions:
+        if not kind:continue
+        relative+=1
+        assert kind in (1,2,3,4)
+        disp=struct.unpack('b',raw(x+length-1,1))[0] if kind in (2,3) else struct.unpack('<i',raw(x+field,4))[0]
+        assert x+length+disp==target,hex(x)
+        if dest!=4294967295 and dest not in stubs[-2:]:
+            assert dest in (by_rva[target][1],by_rva[target][1]-5)
+    assert relative==500
+    return dict(result='PASS_STATIC_IDENTITIES',gain_pins=8,post_calls=6,relative_fields=relative,executable_sha256=digest(pe.data),code_pins=len(pins),inline_SDK_pins=4,readiness_pin=True,file_backed_pointer_checks=len(cells),runtime_initialized_cells_not_live_verified=len(runtime_only),dispatch_span=span,scope='No instructions executed; no game or filesystem mutation.')
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--image',required=True);a=p.parse_args()

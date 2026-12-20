@@ -54,13 +54,13 @@ struct Runtime {
         if(!id||!s||!recovery::Registry::live(s)||s->event.load(std::memory_order_acquire)!=c->event){inactive.fetch_add(1,std::memory_order_relaxed);return;}
         auto reject=[&](){outcomes[unsigned(Outcome::identity)].fetch_add(1,std::memory_order_relaxed);};
         if(p->playing!=id||p->event!=personal_event||p->object!=c->object||s->id.load()!=id||!p->context||!p->mixer){reject();return;}
-        if(load<uintptr_t>(p->context,0)!=base+0x365c368||load<uintptr_t>(p->mixer,0)!=base+0x3662748){reject();return;}
+        if(load<uintptr_t>(p->context,0)!=base+0x36655e8||load<uintptr_t>(p->mixer,0)!=base+0x366b9c8){reject();return;}
         auto conn=load<unsigned char*>(p->context,8);auto pbi=load<void*>(p->context,16);
         if(!conn||!pbi||p->base!=reinterpret_cast<float*>(conn+4)||p->emitter!=reinterpret_cast<float*>(conn+12)||load<uint32_t>(conn,0x1a4)!=0){reject();return;}
         auto voice=load<void*>(conn,0x138);auto mix=load<unsigned char*>(conn,0x140);
         if(!voice||!mix||load<void*>(voice,8)!=pbi||mix+0xa0!=p->mixer){reject();return;}
         using ID=uint32_t(*)(void*);
-        if(reinterpret_cast<ID>(base+0x3221e90)(pbi)!=sound_id||reinterpret_cast<ID>(base+0x32cefb0)(p->mixer)!=bus_id){reject();return;}
+        if(reinterpret_cast<ID>(base+0x322b380)(pbi)!=sound_id||reinterpret_cast<ID>(base+0x32d84a0)(p->mixer)!=bus_id){reject();return;}
         auto address=reinterpret_cast<uintptr_t>(conn),first=c->connection.load(std::memory_order_acquire);
         if(!first){c->connection.compare_exchange_strong(first,address,std::memory_order_acq_rel);first=c->connection.load(std::memory_order_acquire);}
         if(first!=address){reject();return;}
@@ -75,7 +75,7 @@ inline Runtime runtime;
 extern "C" inline void PersonalVoiceGainCallback(uint32_t type,Info* p) noexcept {runtime.callback(type,p);}
 using Post=uint32_t(*)(uint32_t,uint64_t,uint32_t,void(*)(uint32_t,Info*),void*,uint32_t,void*,uint32_t);
 extern "C" inline uint32_t PersonalVoiceGainPost(uint32_t event,uint64_t object,uint32_t flags,void(*cb)(uint32_t,Info*),void* cookie,uint32_t count,void* external,uint32_t playing) {
-    auto& r=runtime;auto original=reinterpret_cast<Post>(r.base+0x3215650);
+    auto& r=runtime;auto original=reinterpret_cast<Post>(r.base+0x321eb40);
     auto e=recovery::constructing;
     if(r.setting.db&&event==personal_event&&!flags&&!cb&&!cookie&&!count&&!external&&!playing&&e){
         if(auto c=r.reserve(e,object)){

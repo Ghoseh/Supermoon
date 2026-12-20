@@ -19,7 +19,7 @@ try {
     if($Action -cnotin @('prepare','verify','removal-check')){throw 'Use prepare, verify or removal-check.'}
     if(-not $Package){$Package=[IO.Path]::GetDirectoryName([IO.Path]::GetDirectoryName($PSScriptRoot))}
     if($Interactive){
-        Write-Host 'Automatic installation/upgrade remains available through Setup.cmd.'
+        Write-Host 'Automatic installation remains available through Setup.cmd.'
         Write-Host 'Manual preparation is for fresh, inactive installations only. Close NMS.'
         Write-Host '1 Prepare files outside the game   2 Verify copied files   3 Check files before manual removal'
         switch(Read-Host 'Choose 1, 2 or 3'){'1'{$Action='prepare'}'2'{$Action='verify'}'3'{$Action='removal-check'}default{throw 'No action selected.'}}

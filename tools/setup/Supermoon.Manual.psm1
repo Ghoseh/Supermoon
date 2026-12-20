@@ -20,10 +20,10 @@ function Get-SMManualDirectory($Path){
     return [SupermoonSetup.Native]::DirectoryIdentity($p)
 }
 function Assert-SMManualNoRecords($C){
-    foreach($name in @('.Supermoon-Recovery','.Supermoon-Recovery-1.2.1')){
+    foreach($name in @('.Supermoon-Recovery','.Supermoon-Recovery-1.2.1','.Supermoon-Recovery-1.3.0-rc1','.Supermoon-Recovery-1.3.0')){
         $p=Join-Path $C.Game $name;[SupermoonSetup.Native]::NoReparse($p)
         if([IO.File]::Exists($p) -or [IO.Directory]::Exists($p)){
-            throw 'An automatic installation/recovery store exists. Use matching Setup.cmd Status/Disable/Upgrade; do not delete records or replace files manually.'
+            throw 'An automatic installation/recovery store exists. Use matching Setup.cmd Status/Disable; do not delete records or replace files manually.'
         }
     }
 }
@@ -62,7 +62,7 @@ function Get-SMManualContents($Root){
 }
 function Assert-SMManualPrepared($C,$Root){
     $m=& $script:Core {param($p) Read-SMJson $p} (Join-Path $Root 'CONTENTS.json')
-    if($m['schema'] -ne 1 -or $m['release'] -cne '1.2.1' -or $m['manual_revision'] -ne 1){throw 'Unsupported manual-preparation manifest.'}
+    if($m['schema'] -ne 1 -or $m['release'] -cne '1.3.0' -or $m['manual_revision'] -ne 1){throw 'Unsupported manual-preparation manifest.'}
     $expectedGame=@{bytes=$C.Recipe['game_executable_bytes'];sha256=$C.Recipe['game_executable_sha256']}
     if(-not(Test-SMManualEqual $m['game_identity'] $expectedGame)){throw 'Preparation executable identity mismatch.'}
     if(-not(Test-SMManualEqual $m['files'] (Get-SMManualContents $Root))){throw 'Preparation contents changed or are incomplete. Do not copy them.'}
@@ -127,7 +127,7 @@ function New-SMManualFiles($C,$Package,$Output){
             Write-SMManualFile $building ('licenses/'+[IO.Path]::GetFileName($p)) (Get-SMManualFile $p)
         }
         $readme=@'
-Supermoon v1.2.1 - locally prepared manual installation
+Supermoon v1.3.0 - locally prepared manual installation
 Read MANUAL_INSTALL.md. Preparation did not install anything into NMS.
 Keep NMS closed while copying or removing files. This is for a fresh inactive game.
 Copy only the contents of COPY_TO_GAME, in the order specified by the guide.
@@ -136,10 +136,10 @@ If playlist.ini exists at copy time, keep it; defaults are in DEFAULT_CONFIGURAT
 After copying, use ManualSetup.cmd Verify with this folder and the same game.
 No automatic recovery records are created. Retain this folder for verification.
 Do not upload/share this locally generated bank or preparation folder.
-For an existing automatic installation or v1.2.0 upgrade use matching Setup.cmd.
+For an existing automatic installation or earlier release use matching Setup.cmd.
 '@
         Write-SMManualFile $building 'READ_THIS_FIRST.txt' ([Text.UTF8Encoding]::new($false).GetBytes($readme+"`r`n"))
-        $manifest=@{schema=1;release='1.2.1';manual_revision=1;game_identity=@{bytes=$C.Recipe['game_executable_bytes'];sha256=$C.Recipe['game_executable_sha256']};configuration=$policy;files=(Get-SMManualContents $building)}
+        $manifest=@{schema=1;release='1.3.0';manual_revision=1;game_identity=@{bytes=$C.Recipe['game_executable_bytes'];sha256=$C.Recipe['game_executable_sha256']};configuration=$policy;files=(Get-SMManualContents $building)}
         $raw=& $script:Core {param($v) ,(ConvertTo-SMBytes $v)} $manifest
         Write-SMManualFile $building 'CONTENTS.json' $raw
         [void](Assert-SMManualPrepared $C $building)
@@ -148,7 +148,7 @@ For an existing automatic installation or v1.2.0 upgrade use matching Setup.cmd.
         if(-not(Test-SMManualEqual $beforeIni (Get-SMManualIni $C))){throw 'Personal INI changed during preparation; prepare again into a new folder.'}
         [SupermoonSetup.Native]::NoReparse($target);[SupermoonSetup.Native]::NoReparse($building)
         [IO.Directory]::Move($building,$target) # Same parent, no replacement of an existing output.
-        return @{result='MANUAL_FILES_PREPARED';release='1.2.1';manual_revision=1;output=$target;configuration=$policy;game_writes_attempted=$false}
+        return @{result='MANUAL_FILES_PREPARED';release='1.3.0';manual_revision=1;output=$target;configuration=$policy;game_writes_attempted=$false}
     }catch{throw ('Preparation incomplete; do not copy '+$building+'. Game was not written. '+$_.Exception.Message)}
 }
 function Invoke-SMManualOperation {
@@ -160,13 +160,13 @@ function Invoke-SMManualOperation {
     $planPath=Join-Path $packageRoot 'Supermoon/tools/audio_patch.json'
     # Companion revision 1 is bound to the exact published policy, not a
     # user-editable recipe that could authorize arbitrary executable/DLL bytes.
-    if((Get-SMManualIdentity (Get-SMManualFile $recipePath 65536)).sha256 -cne 'f1a45789e9f6510c45d9c0854118a1ca51c6816ad79497e336a4ea51dc57b52a' -or
+    if((Get-SMManualIdentity (Get-SMManualFile $recipePath 65536)).sha256 -cne 'a60077fa788066f20b004f1dabeb3c3b0af8060aa2c60bc1d38d36f7ba5a551c' -or
        (Get-SMManualIdentity (Get-SMManualFile $planPath 65536)).sha256 -cne 'e094e3f6d8d6820528fa37e05f98dfc32d3b12b1a87266af00b0adf8849c3621'){
-        throw 'Manual revision 1 requires the unchanged published v1.2.1 recipe and audio patch policy.'
+        throw 'Manual revision 1 requires the unchanged published v1.3.0 recipe and audio patch policy.'
     }
     $recipe=& $script:Core {param($p) Read-SMJson $p} $recipePath
     $plan=& $script:Core {param($p) Read-SMJson $p} $planPath
-    if($recipe['version'] -cne '1.2.1' -or $recipe['steam_build_id'] -ne 26540391){throw 'Manual revision 1 supports only Supermoon 1.2.1 / Steam build 26540391.'}
+    if($recipe['version'] -cne '1.3.0' -or $recipe['steam_build_id'] -ne 27085133){throw 'Manual revision 1 supports only Supermoon 1.3.0 / Steam build 27085133.'}
     $c=& $script:Core {param($g,$r,$p) New-SMContext $g $r $p} $gameRoot $recipe $plan
     if($Action -ceq 'prepare'){return New-SMManualFiles $c $packageRoot $Output}
     $prepared=Get-SMManualDirectory $Output

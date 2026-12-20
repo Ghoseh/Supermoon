@@ -16,9 +16,7 @@ NMS, change antivirus settings or execute text supplied as a path/command.
 
 The implementation is currently unsigned code. Checksums detect byte
 changes relative to a trusted reference; they do not establish publisher identity
-when the script and checksum both come from an untrusted source. Independent
-setup verification and selected new-build native review are complete; this unsigned
-release has finite focused desktop validation, not universal qualification. PowerShell
+when the script and checksum both come from an untrusted source. This unsigned release has limited desktop validation. PowerShell
 and DLL code are not inherently safer than Python.
 
 Downloaded unsigned scripts may be blocked by RemoteSigned and Mark-of-the-Web.

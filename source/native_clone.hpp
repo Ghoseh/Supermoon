@@ -69,7 +69,7 @@ public:
             if(i.kind){uintptr_t target=i.target_offset==UINT32_MAX?reinterpret_cast<uintptr_t>(base+i.target):reinterpret_cast<uintptr_t>(memory_+i.target_offset);
                 // Optional experimental PostEvent wrapper; null preserves the
                 // original relocation target and all existing clone behavior.
-                if(personal_post&&i.rva==0x2eaa895&&i.target_offset==UINT32_MAX&&i.target==0x3215650)target=reinterpret_cast<uintptr_t>(personal_stub);
+                if(personal_post&&i.rva==0x2eb3c25&&i.target_offset==UINT32_MAX&&i.target==0x321eb40)target=reinterpret_cast<uintptr_t>(personal_stub);
                 rel32(output+field,target,reinterpret_cast<uintptr_t>(output+i.size));}
         }
         for(size_t n=0;n<Count;++n){auto stub=memory_+layout::stubs[n];stub[0]=0xFF;stub[1]=0x25;memset(stub+2,0,4);memcpy(stub+6,&bridges[n],8);}

@@ -1,7 +1,7 @@
 # Configuration and music folders
 
 Setup creates a complete `Binaries/Supermoon/playlist.ini` automatically. All 12
-supported options are present at their defaults. On upgrades, existing values
+supported options are present at their defaults. During automatic setup, existing values
 and comments are preserved; only missing options are added after an exact backup.
 Restart NMS after changes. Music, Cache, State and logs are preserved.
 Edit the installed file after setup; no need to add settings manually.

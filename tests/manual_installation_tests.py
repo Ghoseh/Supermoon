@@ -167,7 +167,7 @@ def main():
         refused_prepare('existing '+key, lambda rel=rel: put(rel, b'UNKNOWN FILE'), lambda rel=rel: (game/rel).unlink())
     conflict = 'GAMEDATA/MODS/ConflictingMod/audio/windows/init.bnk'
     refused_prepare('conflicting loose bank', lambda: put(conflict, b'CONFLICT'), lambda: (game/conflict).unlink())
-    for name in ['.Supermoon-Recovery', '.Supermoon-Recovery-1.2.1']:
+    for name in ['.Supermoon-Recovery', '.Supermoon-Recovery-1.2.1','.Supermoon-Recovery-1.3.0-rc1','.Supermoon-Recovery-1.3.0']:
         refused_prepare(name+' records', lambda name=name: (game/name).mkdir(), lambda name=name: (game/name).rmdir())
     linked = work/'hardlink owner.bin'
     linked.write_bytes(b'LINK OWNER')
@@ -271,7 +271,7 @@ def main():
     command = ("$ErrorActionPreference='Stop';$m=Import-Module "+quote(module)+" -Force -PassThru;"
         "& $m {& $script:Core {function script:Assert-SMClosed{throw 'OWNED PROCESS SNAPSHOT REFUSAL'}}};"
         "try{Invoke-SMManualOperation -Action prepare -Game "+quote(fault_game)+" -Package "+quote(stage)+" -Output "+quote(output)+";throw 'Expected process refusal'}catch{if($_.Exception.Message -notlike '*OWNED PROCESS SNAPSHOT REFUSAL*'){throw};'EXPECTED_REFUSAL'}")
-    assert 'EXPECTED_REFUSAL' in run([ps, '-NoProfile', '-Command', command]).stdout
+    assert 'EXPECTED_REFUSAL' in run([ps, '-NoProfile', '-ExecutionPolicy', 'RemoteSigned', '-Command', command]).stdout
     assert not output.exists() and tree(fault_game) == fault_before
     passed('indeterminate/running-game guard fails closed before export (injected existing guard)')
     for i, point in enumerate(['exported:proxy', 'exported:bank', 'before-publish']):
@@ -279,7 +279,7 @@ def main():
         command = ("$ErrorActionPreference='Stop';$m=Import-Module "+quote(module)+" -Force -PassThru;"
             "& $m {param($point) $script:Fault=$point;function script:Invoke-SMManualCheckpoint($Stage){if($Stage -ceq $script:Fault){throw 'OWNED EXPORT FAULT'}}} "+quote(point)+";"
             "try{Invoke-SMManualOperation -Action prepare -Game "+quote(fault_game)+" -Package "+quote(stage)+" -Output "+quote(output)+";throw 'Fault not hit'}catch{if($_.Exception.Message -notlike '*OWNED EXPORT FAULT*'){throw};'EXPECTED_FAULT'}")
-        assert 'EXPECTED_FAULT' in run([ps, '-NoProfile', '-Command', command]).stdout
+        assert 'EXPECTED_FAULT' in run([ps, '-NoProfile', '-ExecutionPolicy', 'RemoteSigned', '-Command', command]).stdout
         assert not output.exists() and tree(fault_game) == fault_before
     passed('interrupted export never publishes ready output and never changes game')
     # A late personal-INI change aborts publication; the newly written user file survives.
@@ -288,7 +288,7 @@ def main():
     command = ("$ErrorActionPreference='Stop';$m=Import-Module "+quote(module)+" -Force -PassThru;"
         "& $m {param($p) $script:LateIni=$p;function script:Invoke-SMManualCheckpoint($Stage){if($Stage -ceq 'before-publish'){[void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($script:LateIni));[IO.File]::WriteAllText($script:LateIni,'USER CONCURRENT EDIT')}}} "+quote(late_ini)+";"
         "try{Invoke-SMManualOperation -Action prepare -Game "+quote(fault_game)+" -Package "+quote(stage)+" -Output "+quote(output)+";throw 'Expected late refusal'}catch{if($_.Exception.Message -notlike '*INI changed during preparation*'){throw};'EXPECTED_REFUSAL'}")
-    assert 'EXPECTED_REFUSAL' in run([ps, '-NoProfile', '-Command', command]).stdout
+    assert 'EXPECTED_REFUSAL' in run([ps, '-NoProfile', '-ExecutionPolicy', 'RemoteSigned', '-Command', command]).stdout
     assert not output.exists() and late_ini.read_text() == 'USER CONCURRENT EDIT'
     passed('late personal INI change aborts publication without overwriting edit')
     interactive_output = work/'interactive-prepared'

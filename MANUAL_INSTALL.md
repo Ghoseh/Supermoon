@@ -1,26 +1,8 @@
-# Manual installation — Supermoon v1.2.1
+# Manual installation for Supermoon 1.3.0
 
-For Windows x64 desktop Steam NMS **build 26540391** only. This optional route
-prepares files outside the game; you copy them yourself. **Setup.cmd remains the
-automatic installer**, including verified v1.2.0 upgrades and recovery. The mod
-DLLs are unchanged from published v1.2.1. This is manual-tools revision 1.
+Windows x64 desktop Steam NMS **27085133** only. ManualSetup.cmd prepares verified local files for a fresh inactive game. It never installs into the game or creates automatic recovery records. Use Setup.cmd for automatic setup, including after disabling a previous automatic release. Never use both routes over the same installation.
 
-## Before you start
-
-Close NMS. Keep Steam updates and other file writers idle. Verify the download
-checksum, then extract the entire package to a persistent fixed local disk outside
-the game and TEMP. Back up personal data outside the game.
-
-Manual preparation requires a fresh inactive installation: all four activation
-files listed below must be absent, and neither automatic recovery store may exist.
-It rejects installed, partial and unknown states. If you have used automatic setup,
-keep its records and use matching tools. **Do not delete records to pass this check.**
-For published v1.2.0 use Setup.cmd > Upgrade.
-
-Both workflows use built-in Windows PowerShell Desktop 5.1 and .NET; neither needs
-Python. Manual preparation does not avoid Windows script/application-control
-restrictions. If blocked, retain the error and read SETUP_SECURITY.txt. Do not
-change antivirus or machine/user policy to force it.
+Close NMS. Back up personal files and records. Extract the complete Windows package to a persistent local folder outside NMS and TEMP. Automatic recovery stores, existing activation files and unknown files prevent manual preparation. Stop on refusal. Never delete records to pass checks. Read SETUP_SECURITY.txt.
 
 ## 1. Prepare files
 
@@ -121,24 +103,4 @@ supported.** Do not copy a newer release over the active manual installation.
    existing personal INI instead of replacing it with the new example/default.
 4. Verify the new installation before launching NMS.
 
-To switch this v1.2.1 manual installation to automatic setup, complete removal
-and verify all four files absent first, then run Setup.cmd > Install. Future
-updates follow the relevant release's supported upgrade procedure. An automatic
-v1.2.0 installation still uses its verified Upgrade route; do not manually remove
-its files or discard its recovery records to follow these manual-update steps.
-
-## Command line
-
-Run the extracted `Supermoon/tools/ManualSetup.ps1` with built-in Windows
-PowerShell and these named arguments:
-
-```text
--Action prepare -Game "<absolute NMS root>" -Output "<new prepared folder>"
--Action verify -Game "<absolute NMS root>" -Output "<existing prepared folder>"
--Action removal-check -Game "<absolute NMS root>" -Output "<existing prepared folder>"
-```
-
-`-Package` optionally specifies the extracted ZIP root. Use the Windows ZIP;
-the source ZIP lacks the required DLL/default-INI staging layout. Success returns
-exit 0 and JSON; refusal returns exit 1. Check the result as well as the exit code:
-`VERIFIED_INACTIVE` means no activation files present, not ready for playback.
+To switch to automatic setup, verify complete manual removal first. For earlier releases use that version's own removal guide and tools. Keep personal files and recovery stores.

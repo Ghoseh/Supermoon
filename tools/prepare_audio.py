@@ -59,7 +59,6 @@ def derive(game,plan):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--game',type=Path,required=True)
-    p.add_argument('--install',action='store_true',help='Install the locally generated bank while NMS is closed')
     args=p.parse_args();no_reparse(args.game.absolute());game=args.game.resolve(strict=True)
     recipe=json.loads((ROOT/'build/recipe.json').read_text());plan=json.loads((Path(__file__).with_name('audio_patch.json')).read_text())
     exe=game/'Binaries/NMS.exe'
@@ -67,9 +66,6 @@ def main():
         raise ValueError('Unsupported NMS executable; no files changed.')
     bank=derive(game,plan)
     report={'status':'PASS_GENERATED_IN_MEMORY_NO_GAME_WRITES','bytes':len(bank),'sha256':sha(bank)}
-    if args.install:
-        from install_supermoon import installed_bank
-        report=installed_bank(game,recipe,plan,bank)
     print(json.dumps(report,indent=2))
 
 if __name__=='__main__':main()

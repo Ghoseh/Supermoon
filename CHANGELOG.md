@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+- Updated Supermoon for No Man's Sky Steam build 27085133 on Windows x64.
+- Kept your existing playlist settings, volume controls and keyboard shortcuts.
+- Run the previous setup to disable an older automatic installation first. Keep your Music folder and playlist.ini, then install v1.3.0 with the new Setup.cmd.
+
 ## Manual-tools revision 1 (v1.2.1 runtime unchanged)
 
 - Add optional fresh-install preparation and verification through ManualSetup.cmd.
